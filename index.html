@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model 3D Viewer</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: linear-gradient(160deg, #343842, #2a3751); font-family: system-ui, -apple-system, sans-serif; color: #eceef4; }
+    model-viewer { width: 100%; height: 100%; background: transparent; --poster-color: #16181d; }
+    .bar {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .group {
+      pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      background: rgba(20, 22, 28, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; padding: 6px 10px; font-size: 12px;
+    }
+    button {
+      background: #282e3b; color: #eceef4; border: 1px solid #3b4252;
+      padding: 5px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer;
+    }
+    button:hover { background: #363e4f; }
+    input[type="range"] { width: 85px; accent-color: #3b82f6; }
+    input[type="color"] { width: 26px; height: 24px; border: none; background: none; cursor: pointer; }
+    .progress {
+      position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+      width: min(300px, 80vw); height: 6px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden;
+    }
+    .progress.hide { display: none; }
+    .progress-fill { height: 100%; width: 0%; background: #3b82f6; transition: width 0.15s; }
+  </style>
+</head>
+<body>
+  <model-viewer
+    id="mv"
+    src="https://dl.dropboxusercontent.com/scl/fi/ninqno5mi40cw6x7o8d30/SCAR.glb?rlkey=y75d4pimjenw389d7nhq902qw&raw=1"
+    poster="poster.webp"
+    alt="Model 3D"
+    camera-controls
+    touch-action="none"
+    interaction-prompt="none"
+    camera-orbit="45deg 65deg auto"
+    camera-target="auto auto auto"
+    min-camera-orbit="auto auto 5%"
+    max-camera-orbit="auto auto 1000%"
+    min-field-of-view="5deg"
+    max-field-of-view="90deg"
+    exposure="0.9"
+    shadow-intensity="1.1"
+    shadow-softness="0.8"
+    environment-image="legacy"
+    >
+    <div class="progress" slot="progress-bar"><div class="progress-fill" id="pFill"></div></div>
+  </model-viewer>
+
+  <div class="bar">
+    <div class="group">
+      <button data-base-theta="45" data-phi="65">Izometric</button>
+      <button data-base-theta="0" data-phi="85">Față</button>
+      <button data-base-theta="180" data-phi="85">Spate</button>
+      <button data-base-theta="-90" data-phi="85">Stânga</button>
+      <button data-base-theta="90" data-phi="85">Dreapta</button>
+      <button data-base-theta="0" data-phi="5">Sus</button>
+    </div>
+    <div class="group">
+      <label>Expunere <input id="exp" type="range" min="0.2" max="2.5" step="0.05" value="0.9"></label>
+      <label>Fundal <input id="bg" type="color" value="#16181d"></label>
+      <button id="autoRot">Auto-rotire</button>
+    </div>
+  </div>
+
+  <script>
+    const YAW_OFFSET = 0;
+    const mv = document.getElementById('mv');
+    const pFill = document.getElementById('pFill');
+    const pWrap = document.querySelector('.progress');
+
+    mv.addEventListener('progress', (e) => {
+      const pct = Math.round(e.detail.totalProgress * 100);
+      pFill.style.width = pct + '%';
+      if (pct >= 100) pWrap.classList.add('hide');
+    });
+
+    document.querySelectorAll('[data-base-theta]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const theta = (parseFloat(b.dataset.baseTheta) || 0) + YAW_OFFSET;
+        const phi = parseFloat(b.dataset.phi) || 75;
+        mv.cameraTarget = 'auto auto auto';
+        mv.fieldOfView = 'auto';
+        mv.cameraOrbit = theta + 'deg ' + phi + 'deg auto';
+        mv.jumpCameraToGoal();
+      });
+    });
+
+    document.getElementById('exp').addEventListener('input', (e) => {
+      mv.exposure = parseFloat(e.target.value);
+      mv.setAttribute('exposure', e.target.value);
+    });
+
+    document.getElementById('bg').addEventListener('input', (e) => {
+      mv.skyboxImage = null;
+      document.body.style.background = e.target.value;
+    });
+
+    document.getElementById('autoRot').addEventListener('click', () => {
+      if (mv.hasAttribute('auto-rotate')) mv.removeAttribute('auto-rotate');
+      else mv.setAttribute('auto-rotate', '');
+    });
+  </script>
+</body>
+</html>
